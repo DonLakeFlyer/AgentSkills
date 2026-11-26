@@ -79,9 +79,7 @@ One entry per finding:
 
 ```
 ### N. [file.ext:LINE](/abs/path/to/file.ext:LINE) — <short title>
-Severity: BUG  ("fix 2 and 4", or "do it" meaning every item marked FIX):
-make the code change only, run the relevant tests — do not commit or push
-
+Severity: BUG | ROBUSTNESS | STYLE
 Why: <1–3 sentences grounded in the code you read; say so if speculative>
 Fix: <what the change would be, concretely>
 Risk: <what the fix could break / tests that would need updating; or "low">
@@ -107,4 +105,6 @@ End with: *"No files changed. Tell me which items to fix or discuss."*
 
 When the user asks to explain a finding: explain the issue, then ASK before
 fixing. Never explain-and-fix in the same turn. When the user asks to fix
-specific items: make the code change only — do not commit or push until told.
+specific items ("fix 2 and 4", or "do it" meaning every item marked FIX): make
+the code change only, run the relevant tests — do not commit or push until
+told.
