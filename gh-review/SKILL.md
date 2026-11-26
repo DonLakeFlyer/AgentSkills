@@ -1,6 +1,6 @@
 ---
 name: gh-review
-description: Pull the latest Copilot (or other reviewer) review from a GitHub pull request and assess each comment for validity and a possible fix, WITHOUT changing any code. Use when the user says "new review", "check the review", "what did Copilot say", "review 141", or asks to look at PR review comments. Accepts an optional PR number; defaults to the PR for the current branch. Do NOT use to apply fixes — that only happens after the user explicitly confirms.
+description: Pull the latest Copilot (or other reviewer) review from a GitHub pull request and assess each comment for validity and a possible fix, WITHOUT changing any code. Use when the user says "new review", "check the review", "what did Copilot say", "review 141", or asks to look at PR review comments. Accepts an optional PR number; defaults to the PR for the current branch. If a requested Copilot review is still in progress, waits for it and reports on it when it arrives. Do NOT use to apply fixes — that only happens after the user explicitly confirms.
 argument-hint: "[PR number] — optional; defaults to the current branch's PR"
 ---
 
@@ -16,7 +16,9 @@ user decides which items get fixed and will say so explicitly ("fix 2 and 4",
 1. **No code changes in this workflow.** Not even trivial ones. Not even if the
    comment is obviously right. Assessment only.
 2. **Only the latest review.** Do not re-report comments from earlier reviews
-   that were already handled unless they are re-raised.
+   that were already handled unless they are re-raised. If a newer Copilot review
+   has been requested but not submitted, the latest review is that one: wait
+   for it (step 1b).
 3. **Never reply on GitHub.** Do not post PR comments, resolve threads, or
    react. Output goes to the user in chat only.
 4. **Cover every comment.** Do not drop items; if a comment is a non-issue say
@@ -85,6 +87,46 @@ mistake was made on PR #15088 and degraded the analysis.
 Pick the review with the newest `submittedAt` authored by
 `copilot-pull-request-reviewer` (fall back to the newest review overall if the
 user did not specify a reviewer).
+
+### 1b. Wait for a Copilot review that is still in progress
+
+Before fetching anything, check whether Copilot was asked for a review that it
+has not submitted yet. `gh pr view --json reviewRequests` is no use: Copilot
+clears its pending-reviewer slot as soon as it starts. Compare the newest
+review request with the newest submitted review instead:
+
+```sh
+R=repos/{owner}/{repo}; PR=<number>
+requested() { gh api "$R/issues/$PR/events" --paginate \
+  --jq '[.[] | select(.event=="review_requested" and .requested_reviewer.login=="Copilot") | .created_at] | max // ""'; }
+submitted() { gh api "$R/pulls/$PR/reviews" --paginate \
+  --jq '[.[] | select(.user.login | startswith("copilot-pull-request-reviewer"))] | sort_by(.submitted_at) | last | "\(.submitted_at // "") \(.id // "")"'; }
+
+REQ=$(requested)
+for i in $(seq 1 40); do                       # 40 x 30 s = 20 minutes
+  read -r SUB REVIEW_ID <<<"$(submitted)"
+  if [ -z "$REQ" ] || [[ "$SUB" > "$REQ" ]]; then echo "ready: review $REVIEW_ID submitted $SUB"; break; fi
+  echo "waiting: requested $REQ, newest review ${SUB:-none}"; sleep 30
+done
+```
+
+A review is **in progress** when the newest request is later than the newest
+Copilot review (or there is a request and no review at all).
+
+- **Not in progress:** carry on with the newest review as usual.
+- **In progress:** tell the user in one line that a Copilot review requested
+  at `<time>` has not arrived and that you are waiting for it, then run the
+  loop with a long wait. If the command moves to the background, wait for its
+  completion notification; do not start a second loop or poll by hand. When it
+  prints `ready`, triage **that** review (`REVIEW_ID`) and say in the report
+  that you waited for it.
+- **Still not there after 20 minutes:** stop. Report that the review has not
+  arrived and when it was requested. Do **not** fall back to the previous
+  review: it was triaged before the new request, so reporting it again would
+  present handled comments as new. Offer to check again.
+
+Skip this step only when the user names a specific older review or a reviewer
+other than Copilot.
 
 ### 2. Fetch the review body and its inline comments
 
