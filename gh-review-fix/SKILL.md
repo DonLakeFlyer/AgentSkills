@@ -83,6 +83,24 @@ Run what the change touches, from the repo root:
 | Decimator / shared wire format | `cmake --build build` then `ctest --test-dir build` |
 | Docs / markdown only | none, but re-read the rendered section |
 
+**Run the smallest set of tests that covers the fix, not the whole suite.** In
+a repository that is not in the table, that is the test classes or
+directories for the files you touched (for example
+`ctest --test-dir <build dir> -R '^(TestA|TestB)$'`), plus the linters on the
+changed files. A full run on every round adds minutes to each review cycle,
+and CI runs the whole suite on the push anyway. This holds even when the
+repository's own instructions ask for a full run before a change is "done": a
+review round is not that final pass.
+
+Run the full suite only when:
+
+- the user asks for it;
+- the fix cuts across modules in a way the targeted tests cannot cover (a
+  shared helper with many callers, a build or test-framework change); or
+- a targeted test fails in a way that suggests wider breakage.
+
+Say in the report which tests were run, so it is clear the full suite was not.
+
 If a fix changes behaviour a test asserts, update the test in the same edit.
 Do not proceed with failing tests; fix or report back.
 
@@ -207,6 +225,8 @@ the new review.
 - Never amend or push before the step 3b self-review; if it raises anything
   questionable, ask first.
 - Never create a new commit; always amend.
+- Never run a repository's full test suite by default; run the tests the fix
+  touches (step 3).
 - Never `git add -A`, `git add .`, or push without `--force-with-lease`.
 - Resolve every thread from the triaged review, each with a one-line reply
   (fixed / why not). Never resolve a thread silently.
