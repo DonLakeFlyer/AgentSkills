@@ -192,13 +192,22 @@ gh api graphql -f query='
 
 ### 7. Request a fresh Copilot review
 
-The repository's default Copilot review effort is **Balanced**, so re-request
-via API without asking:
+Always request the re-review at **Balanced** effort, whatever the repository
+default is, without asking. The Copilot code review endpoint takes the effort
+per request:
 
 ```sh
-gh api -X POST repos/OWNER/REPO/pulls/PR/requested_reviewers \
-  -f 'reviewers[]=copilot-pull-request-reviewer[bot]'
+gh api -X POST repos/OWNER/REPO/pulls/PR/copilot-code-review -f review_effort=balanced
 ```
+
+- **201** with `state: PENDING`: the review was requested.
+- **409**: a Copilot review is already pending. Do not request another.
+- **422** with `failure_reason: INVALID_REVIEW_EFFORT`: Balanced is not
+  available here; the message lists the levels that are. Report it and stop.
+
+Do not use `pulls/PR/requested_reviewers` for Copilot. It takes no effort
+level, so the review runs at the default, which may be Max and take far
+longer.
 
 Copilot clears its pending-reviewer slot as soon as it starts, so
 `gh pr view --json reviewRequests` may read empty. Confirm via the issue event
