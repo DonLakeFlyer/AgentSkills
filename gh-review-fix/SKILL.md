@@ -92,12 +92,15 @@ and CI runs the whole suite on the push anyway. This holds even when the
 repository's own instructions ask for a full run before a change is "done": a
 review round is not that final pass.
 
-Run the full suite only when:
+No category of change triggers a full run automatically. A fix that cuts across
+modules, touches a shared helper, or changes the build is not by itself a
+reason: first widen the targeted set to the tests of the affected callers.
+Make the call on the fix in front of you. A full run is needed only when you
+can name a concrete risk that no targeted set can cover (for example, a
+targeted test failing in a way that points at breakage elsewhere).
 
-- the user asks for it;
-- the fix cuts across modules in a way the targeted tests cannot cover (a
-  shared helper with many callers, a build or test-framework change); or
-- a targeted test fails in a way that suggests wider breakage.
+If you judge that a full run really is needed, do not start it: tell the user
+the specific risk and ask. Run it only when the user asks for it or agrees.
 
 Say in the report which tests were run, so it is clear the full suite was not.
 
