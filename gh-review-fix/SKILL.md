@@ -38,6 +38,9 @@ option text.** The form UI does not pre-tick `default` values for multi-select
   exactly the items the report's **Summary** line recommended fixing. That is
   not simply every VALID item: a VALID item the report said to skip is left
   unmarked, and a PARTIALLY VALID item it recommended is marked.
+- When more than one item is recommended, add an option with
+  `const: "all_recommended"` and title `Fix all Recommended (1, 2, ...)`,
+  listing the actual recommended item numbers. Do not offer it otherwise.
 - The question text names the recommended items and why, e.g. "gh-review
   recommends 2 and 3 (marked ✅; small, same send-queue code); 1 is a narrow
   edge and 4 is a deliberate decision".
@@ -53,6 +56,9 @@ a non-empty selection, and every selected value must exactly match an offered
 rather than as JSON; accept that representation by splitting on commas and
 trimming whitespace, provided every resulting value is an offered `const` and
 there is no other text. Never treat defaults alone as a submitted selection.
+After validation, expand `all_recommended` to exactly the recommended item
+numbers. If it is selected alongside individual items, fix the union of both
+selections; never include unselected, non-recommended items.
 
 Treat anything else as **no answer**: a declined or cancelled form, an empty
 selection, any value outside those offered, or text saying the user is
@@ -238,7 +244,8 @@ the new review.
 
 ## Hard rules
 
-- Never fix items the user did not select.
+- Never fix items outside the user's validated selection; `all_recommended`
+  selects exactly the recommended items.
 - Never amend or push before the step 3b self-review; if it raises anything
   questionable, ask first.
 - Never create a new commit; always amend.
