@@ -31,13 +31,18 @@ option text.** The form UI does not pre-tick `default` values for multi-select
 
 - One `array` field with `items.anyOf` options, one option per item
   gh-review assessed (`const` = the item number as a string, e.g. `"2"`;
-  `title` = number, `path:line`, verdict, and a short description of the fix).
-- **Mark the recommended items in the title** so they are easy to spot and
+  `title` = number, `path:line`, verdict, **gh-review's per-item
+  recommendation (FIX / OPTIONAL / SKIP)**, and a short description of the
+  fix — e.g. `2: send_queue.py:88 (VALID, FIX) — guard the retry counter`).
+  Every option shows its recommendation, including SKIP, so the user sees why
+  an item is unmarked without going back to the report.
+- **Mark the FIX items in the title** so they are easy to spot and
   tick, e.g. prefix them with `✅ RECOMMENDED — ` and list them first or keep
-  the report's order; leave the others unmarked. The recommended set is
-  exactly the items the report's **Summary** line recommended fixing. That is
-  not simply every VALID item: a VALID item the report said to skip is left
-  unmarked, and a PARTIALLY VALID item it recommended is marked.
+  the report's order; leave OPTIONAL and SKIP items unmarked. The recommended
+  set is exactly the items gh-review marked `Recommendation: FIX` (the same
+  set its **Summary** line recommends fixing). That is not simply every VALID
+  item: a VALID item marked SKIP is left unmarked, and a PARTIALLY VALID item
+  marked FIX is marked.
 - When more than one item is recommended, add an option with
   `const: "all_recommended"` and title `Fix all Recommended (1, 2, ...)`,
   listing the actual recommended item numbers. Do not offer it otherwise.
