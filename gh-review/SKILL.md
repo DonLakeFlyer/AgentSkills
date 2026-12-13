@@ -222,11 +222,18 @@ Verdict: VALID | PARTIALLY VALID | INVALID | STYLE/OPTIONAL
 Why: <1–3 sentences grounded in the code you read>
 Fix: <what the change would be, concretely; or "none needed">
 Risk: <what the fix could break / tests that would need updating; or "low">
+Recommendation: FIX | OPTIONAL | SKIP — <one-line reason>
 ```
 
-Then a short **Summary** line: how many valid / partial / invalid, and which
-items you recommend fixing. If two findings would be fixed by the same change,
-say so. State Code Analysis availability and any gaps.
+The verdict judges the reviewer's claim; the recommendation says what to do
+about it. They are separate axes: a VALID comment can still be SKIP (cost
+outweighs benefit) and a PARTIALLY VALID one can deserve a FIX.
+
+Then a short **Summary** line: how many valid / partial / invalid, the tally
+of FIX / OPTIONAL / SKIP recommendations, and which items you recommend
+fixing. If two findings would be fixed by the same change, say so. State Code
+Analysis availability and any gaps. "Fix all valid" from the user means every
+item marked FIX.
 
 End with: *"No files changed. Tell me which items to fix or discuss."*
 
@@ -244,6 +251,16 @@ End with: *"No files changed. Tell me which items to fix or discuss."*
 
 Be blunt. Copilot reviews frequently include false positives; do not soften an
 INVALID verdict to be polite, and do not inflate a nit into VALID.
+
+## Recommendation guidance
+
+- **FIX** — a real defect, a likely false positive/negative in behaviour the
+  user relies on, or a cheap change that removes clear confusion.
+- **OPTIONAL** — harmless either way; worth doing only if already touching
+  the code.
+- **SKIP** — the cost (refactor, new test harness, churn) outweighs the
+  benefit, the concern is speculative, or it contradicts a deliberate
+  decision. Say what would change the call.
 
 ## After the user confirms
 
